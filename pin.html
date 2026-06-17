@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MVJ College of Engineering - Complaint & Suggestion Portal</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin:0; padding:0;
+      background: linear-gradient(to right, #8B0000, #a52a2a);
+      color:#333;
+    }
+    header {
+      background:#fff;
+      padding:15px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      box-shadow:0 2px 6px rgba(0,0,0,0.2);
+    }
+    header img { height:60px; }
+    nav a {
+      color:#8B0000; text-decoration:none;
+      margin:0 10px; font-weight:bold; cursor:pointer;
+    }
+    .container { padding:40px; max-width:800px; margin:auto; }
+    .hidden { display:none; }
+    .card {
+      background:#fff; border-radius:10px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.1);
+      padding:20px; margin:20px auto;
+    }
+    form { display:flex; flex-direction:column; gap:15px; }
+    input, textarea, select, button {
+      padding:12px; font-size:1em;
+      border-radius:6px; border:1px solid #ccc;
+    }
+    button {
+      background:#8B0000; color:#fff; border:none; cursor:pointer;
+      transition:0.3s;
+    }
+    button:hover { background:#a52a2a; }
+    h1, h2 { text-align:center; color:#fff; }
+    .login-box {
+      background:#fff; padding:30px; border-radius:12px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.2);
+      max-width:350px; margin:auto;
+    }
+    .card strong { color:#8B0000; }
+    .meta { font-size:0.9em; color:#555; margin-top:5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/attachments/aG7vQf5bd4ZLicxSaBy8w.jpeg" alt="MVJ College Logo">
+    <nav>
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="showPage('admin')">Admin</a>
+    </nav>
+  </header>
+
+  <!-- Home Page -->
+  <div id="home" class="container">
+    <h1>MVJ College of Engineering - Bengaluru</h1>
+    <h2>Complaint / Suggestion Box Portal</h2>
+    <div class="card">
+      <p>Empowering Through Education — Your feedback helps us grow.</p>
+      <form id="submissionForm">
+        <input type="text" id="name" placeholder="Name (optional)">
+        <input type="text" id="branch" placeholder="Branch (optional)">
+        <input type="text" id="usn" placeholder="USN (optional)">
+        <select id="category">
+          <option value="General">General</option>
+          <option value="Hostel">Hostel</option>
+          <option value="Cafeteria">Cafeteria</option>
+          <option value="Academics">Academics</option>
+        </select>
+        <textarea id="message" placeholder="Enter your complaint or suggestion..." required></textarea>
+        <button type="submit">Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Login -->
+  <div id="adminLogin" class="container hidden">
+    <div class="login-box">
+      <h2>Admin Login</h2>
+      <input type="password" id="adminPass" placeholder="Enter admin password">
+      <button onclick="loginAdmin()">Login</button>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="admin" class="container hidden">
+    <h1 style="color:#fff;">Admin Panel</h1>
+    <div class="card">
+      <form id="adminForm">
+        <select id="adminCategory">
+          <option value="General">General</option>
+          <option value="Hostel">Hostel</option>
+          <option value="Cafeteria">Cafeteria</option>
+          <option value="Academics">Academics</option>
+        </select>
+        <textarea id="adminMessage" placeholder="Add a new post..." required></textarea>
+        <button type="submit">Add Post</button>
+      </form>
+    </div>
+    <h2 style="color:#fff;">All Complaints & Suggestions</h2>
+    <div id="adminBoard"></div>
+  </div>
+
+  <script>
+    let isAdmin = false;
+
+    function showPage(page){
+      document.querySelectorAll('.container').forEach(div => div.classList.add('hidden'));
+      document.getElementById(page).classList.remove('hidden');
+      if(page==="admin" && isAdmin) renderAdminBoard();
+      if(page==="admin" && !isAdmin) showPage('adminLogin');
+    }
+
+    // Submission with optional fields + timestamp
+    document.getElementById("submissionForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const branch = document.getElementById("branch").value.trim();
+      const usn = document.getElementById("usn").value.trim();
+      const category = document.getElementById("category").value;
+      const message = document.getElementById("message").value;
+      const timestamp = new Date().toLocaleString(); // real time & date
+
+      const submissions = JSON.parse(localStorage.getItem("submissions") || "[]");
+      submissions.push({name, branch, usn, category, message, timestamp});
+      localStorage.setItem("submissions", JSON.stringify(submissions));
+      alert("Submitted successfully!");
+      this.reset();
+    });
+
+    // Admin login
+    function loginAdmin(){
+      const pass = document.getElementById("adminPass").value;
+      if(pass === "mvjadmin123"){ // demo password
+        isAdmin = true;
+        showPage("admin");
+      } else {
+        alert("Incorrect password!");
+      }
+    }
+
+    // Admin panel rendering
+    function renderAdminBoard(){
+      const submissions = JSON.parse(localStorage.getItem("submissions") || "[]");
+      const board = document.getElementById("adminBoard");
+      board.innerHTML = "";
+      submissions.forEach((s, i) => {
+        const card = document.createElement("div");
+        card.className="card";
+        const identity = (s.name || s.branch || s.usn) 
+          ? `<p><em>${s.name || 'Anonymous'} | ${s.branch || ''} ${s.usn || ''}</em></p>` 
+          : `<p><em>Public Submission</em></p>`;
+        card.innerHTML = `<strong>${s.category}</strong><p>${s.message}</p>${identity}
+          <div class="meta">Submitted on: ${s.timestamp}</div>
+          <button onclick="deletePost(${i})">Delete</button>`;
+        board.appendChild(card);
+      });
+    }
+
+    function deletePost(index){
+      const submissions = JSON.parse(localStorage.getItem("submissions") || "[]");
+      submissions.splice(index,1);
+      localStorage.setItem("submissions", JSON.stringify(submissions));
+      renderAdminBoard();
+    }
+
+    document.getElementById("adminForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const category = document.getElementById("adminCategory").value;
+      const message = document.getElementById("adminMessage").value;
+      const timestamp = new Date().toLocaleString();
+      const submissions = JSON.parse(localStorage.getItem("submissions") || "[]");
+      submissions.push({name:"Admin", branch:"", usn:"", category, message, timestamp});
+      localStorage.setItem("submissions", JSON.stringify(submissions));
+      this.reset();
+      renderAdminBoard();
+    });
+  </script>
+</body>
+</html>
